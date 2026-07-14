@@ -34,4 +34,6 @@ public class UserServiceImpl implements UserService {
         user.getRoles().add(role);
         userRepository.save(user);
     }
+
+
 }
