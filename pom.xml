@@ -22,6 +22,7 @@
     <modules>
         <module>gateway</module>
         <module>aureka</module>
+        <module>authService</module>
     </modules>
 
     <properties>
