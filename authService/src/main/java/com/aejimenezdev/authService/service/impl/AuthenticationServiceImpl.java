@@ -8,7 +8,9 @@ import com.aejimenezdev.authService.repository.UserRepository;
 import com.aejimenezdev.authService.service.AuthenticationService;
 import com.aejimenezdev.authService.service.JwtSevice;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
+@Service
 public class AuthenticationServiceImpl implements AuthenticationService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
