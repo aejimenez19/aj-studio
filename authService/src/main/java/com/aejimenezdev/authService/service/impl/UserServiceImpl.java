@@ -1,6 +1,8 @@
 package com.aejimenezdev.authService.service.impl;
 
 import com.aejimenezdev.authService.dto.UserRegisterDto;
+import com.aejimenezdev.authService.exception.EmailAlreadyExistsException;
+import com.aejimenezdev.authService.exception.RoleNotFoundException;
 import com.aejimenezdev.authService.mapper.UserMapper;
 import com.aejimenezdev.authService.repository.RoleRepository;
 import com.aejimenezdev.authService.repository.UserRepository;
@@ -24,10 +26,10 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void createUser(UserRegisterDto newUser) {
-        var role = roleRepository.findByName(newUser.getRole()).orElseThrow(() -> new RuntimeException("Role not found"));
+        var role = roleRepository.findByName(newUser.getRole()).orElseThrow(() -> new RoleNotFoundException("Role not found"));
 
         if (userRepository.existsByEmail(newUser.getEmail())) {
-            throw new RuntimeException("User with email " + newUser.getEmail() + " already exists");
+            throw new EmailAlreadyExistsException("User with email " + newUser.getEmail() + " already exists");
         }
 
         var user = userMapper.toEntity(newUser);
