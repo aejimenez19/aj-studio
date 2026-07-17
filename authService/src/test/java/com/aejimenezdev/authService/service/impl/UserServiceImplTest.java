@@ -5,6 +5,8 @@ import com.aejimenezdev.authService.dto.UserDto;
 import com.aejimenezdev.authService.dto.UserRegisterDto;
 import com.aejimenezdev.authService.exception.EmailAlreadyExistsException;
 import com.aejimenezdev.authService.exception.RoleNotFoundException;
+import com.aejimenezdev.authService.exception.UserAlreadyDisabledException;
+import com.aejimenezdev.authService.exception.UserNotFoundException;
 import com.aejimenezdev.authService.mapper.UserMapper;
 import com.aejimenezdev.authService.model.ERole;
 import com.aejimenezdev.authService.model.Role;
@@ -219,6 +221,64 @@ class UserServiceImplTest {
                 assertThat(captor.getValue())
                         .returns(2, Pageable::getPageNumber)
                         .returns(10, Pageable::getPageSize);
+            }
+        }
+    }
+
+    @Nested
+    class DisableUser {
+
+        private static final Long USER_ID = 1L;
+
+        @Nested
+        class Success {
+
+            @Test
+            void shouldDisableUser_whenUserIsActive() {
+                when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userWithRoles));
+
+                userService.disableUser(USER_ID);
+
+                assertThat(userWithRoles.getIsActive()).isFalse();
+                verify(userRepository).findById(USER_ID);
+            }
+        }
+
+        @Nested
+        class UserNotFound {
+
+            @Test
+            void shouldThrowException_whenUserDoesNotExist() {
+                when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
+
+                assertThatThrownBy(() -> userService.disableUser(USER_ID))
+                        .isInstanceOf(UserNotFoundException.class)
+                        .hasMessage("User not found with id: " + USER_ID);
+
+                verify(userRepository).findById(USER_ID);
+                verify(userRepository, never()).save(any());
+            }
+        }
+
+        @Nested
+        class AlreadyDisabled {
+
+            @Test
+            void shouldThrowException_whenUserIsAlreadyDisabled() {
+                var disabledUser = User.builder()
+                        .id(USER_ID)
+                        .fullName(FULL_NAME)
+                        .email(EMAIL)
+                        .isActive(false)
+                        .build();
+                when(userRepository.findById(USER_ID)).thenReturn(Optional.of(disabledUser));
+
+                assertThatThrownBy(() -> userService.disableUser(USER_ID))
+                        .isInstanceOf(UserAlreadyDisabledException.class)
+                        .hasMessage("User with id " + USER_ID + " is already disabled");
+
+                verify(userRepository).findById(USER_ID);
+                verify(userRepository, never()).save(any());
             }
         }
     }

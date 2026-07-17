@@ -8,4 +8,5 @@ import org.springframework.data.domain.Pageable;
 public interface UserService {
     void createUser(UserRegisterDto user);
     Page<UserDto> getAllUsers(Pageable pageable);
+    void disableUser(Long id);
 }

@@ -31,6 +31,16 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, "Email Already Exists", ex.getMessage());
     }
 
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleUserNotFound(UserNotFoundException ex) {
+        return buildResponse(HttpStatus.NOT_FOUND, "User Not Found", ex.getMessage());
+    }
+
+    @ExceptionHandler(UserAlreadyDisabledException.class)
+    public ResponseEntity<Map<String, Object>> handleUserAlreadyDisabled(UserAlreadyDisabledException ex) {
+        return buildResponse(HttpStatus.CONFLICT, "User Already Disabled", ex.getMessage());
+    }
+
     private ResponseEntity<Map<String, Object>> buildResponse(HttpStatus status, String error, String message) {
         return ResponseEntity.status(status).body(Map.of(
                 "status", status.value(),

@@ -4,6 +4,8 @@ import com.aejimenezdev.authService.dto.UserDto;
 import com.aejimenezdev.authService.dto.UserRegisterDto;
 import com.aejimenezdev.authService.exception.EmailAlreadyExistsException;
 import com.aejimenezdev.authService.exception.RoleNotFoundException;
+import com.aejimenezdev.authService.exception.UserAlreadyDisabledException;
+import com.aejimenezdev.authService.exception.UserNotFoundException;
 import com.aejimenezdev.authService.mapper.UserMapper;
 import com.aejimenezdev.authService.model.ERole;
 import com.aejimenezdev.authService.model.User;
@@ -58,6 +60,18 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public Page<UserDto> getAllUsers(Pageable pageable) {
         return userRepository.findAll(pageable).map(userMapper::toUserDto);
+    }
+
+    @Override
+    @Transactional
+    public void disableUser(Long id) {
+        var user = userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
+
+        if (!user.getIsActive()) {
+            throw new UserAlreadyDisabledException("User with id " + id + " is already disabled");
+        }
+        user.setIsActive(false);
     }
 
 
