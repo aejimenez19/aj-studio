@@ -1,5 +1,7 @@
 package com.aejimenezdev.authService.service.impl;
 
+import com.aejimenezdev.authService.dto.RoleDto;
+import com.aejimenezdev.authService.dto.UserDto;
 import com.aejimenezdev.authService.dto.UserRegisterDto;
 import com.aejimenezdev.authService.exception.EmailAlreadyExistsException;
 import com.aejimenezdev.authService.exception.RoleNotFoundException;
@@ -12,12 +14,21 @@ import com.aejimenezdev.authService.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -45,7 +56,10 @@ class UserServiceImplTest {
 
     private UserRegisterDto registerDto;
     private User userEntity;
+    private User userWithRoles;
     private Role role;
+    private UserDto userDto;
+    private final LocalDateTime now = LocalDateTime.now();
 
     @BeforeEach
     void setUp() {
@@ -58,7 +72,27 @@ class UserServiceImplTest {
                 .isActive(true)
                 .roles(new java.util.HashSet<>())
                 .build();
-        role = Role.builder().name(ERole.ROLE_ADMIN).build();
+        role = Role.builder().id(1L).name(ERole.ROLE_ADMIN).description("Admin role").build();
+        userWithRoles = User.builder()
+                .id(1L)
+                .fullName(FULL_NAME)
+                .email(EMAIL)
+                .isActive(true)
+                .createdAt(now)
+                .roles(Set.of(role))
+                .build();
+        userDto = UserDto.builder()
+                .id(1L)
+                .fullName(FULL_NAME)
+                .email(EMAIL)
+                .isActive(true)
+                .createdAt(now)
+                .roles(Set.of(RoleDto.builder()
+                        .id(1L)
+                        .name(ROLE_NAME)
+                        .description("Admin role")
+                        .build()))
+                .build();
     }
 
     @Nested
@@ -122,6 +156,69 @@ class UserServiceImplTest {
                         .hasMessage("User with email " + EMAIL + " already exists");
 
                 verify(userRepository, never()).save(any());
+            }
+        }
+    }
+
+    @Nested
+    class GetAllUsers {
+
+        private final Pageable pageable = PageRequest.of(0, 20);
+
+        @Nested
+        class Success {
+
+            @Test
+            void shouldReturnPaginatedUsers_whenUsersExist() {
+                var userPage = new PageImpl<>(List.of(userWithRoles), pageable, 1);
+                when(userRepository.findAll(pageable)).thenReturn(userPage);
+                when(userMapper.toUserDto(userWithRoles)).thenReturn(userDto);
+
+                var result = userService.getAllUsers(pageable);
+
+                assertThat(result).isNotEmpty();
+                assertThat(result.getTotalElements()).isEqualTo(1);
+                assertThat(result.getContent().getFirst())
+                        .returns(userDto.getId(), UserDto::getId)
+                        .returns(userDto.getFullName(), UserDto::getFullName)
+                        .returns(userDto.getEmail(), UserDto::getEmail);
+                verify(userRepository).findAll(pageable);
+                verify(userMapper).toUserDto(userWithRoles);
+            }
+        }
+
+        @Nested
+        class EmptyResult {
+
+            @Test
+            void shouldReturnEmptyPage_whenNoUsersExist() {
+                var emptyPage = new PageImpl<User>(List.of(), pageable, 0);
+                when(userRepository.findAll(pageable)).thenReturn(emptyPage);
+
+                var result = userService.getAllUsers(pageable);
+
+                assertThat(result).isEmpty();
+                assertThat(result.getTotalElements()).isZero();
+                verify(userRepository).findAll(pageable);
+                verify(userMapper, never()).toUserDto(any());
+            }
+        }
+
+        @Nested
+        class PageablePropagation {
+
+            @Test
+            void shouldPassPageableToRepository() {
+                var customPageable = PageRequest.of(2, 10);
+                when(userRepository.findAll(customPageable)).thenReturn(Page.<User>empty());
+
+                userService.getAllUsers(customPageable);
+
+                var captor = ArgumentCaptor.forClass(Pageable.class);
+                verify(userRepository).findAll(captor.capture());
+                assertThat(captor.getValue())
+                        .returns(2, Pageable::getPageNumber)
+                        .returns(10, Pageable::getPageSize);
             }
         }
     }

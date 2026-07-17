@@ -1,14 +1,18 @@
 package com.aejimenezdev.authService.service.impl;
 
+import com.aejimenezdev.authService.dto.UserDto;
 import com.aejimenezdev.authService.dto.UserRegisterDto;
 import com.aejimenezdev.authService.exception.EmailAlreadyExistsException;
 import com.aejimenezdev.authService.exception.RoleNotFoundException;
 import com.aejimenezdev.authService.mapper.UserMapper;
 import com.aejimenezdev.authService.model.ERole;
+import com.aejimenezdev.authService.model.User;
 import com.aejimenezdev.authService.repository.RoleRepository;
 import com.aejimenezdev.authService.repository.UserRepository;
 import com.aejimenezdev.authService.service.UserService;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -48,6 +52,12 @@ public class UserServiceImpl implements UserService {
         var user = userMapper.toEntity(newUser);
         user.getRoles().add(role);
         userRepository.save(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<UserDto> getAllUsers(Pageable pageable) {
+        return userRepository.findAll(pageable).map(userMapper::toUserDto);
     }
 
 

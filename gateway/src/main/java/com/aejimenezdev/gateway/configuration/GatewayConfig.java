@@ -13,7 +13,7 @@ public class GatewayConfig {
         return builder.routes()
                 .route("path_route", r -> r.path("/auth/login")
                         .uri("lb://authService"))
-                .route("path_route", r -> r.path("/user/register")
+                .route("user_route", r -> r.path("/user/**")
                         .uri("lb://authService"))
                 .build();
     }
