@@ -7,6 +7,7 @@ import com.aejimenezdev.authService.dto.UserUpdateDto;
 import com.aejimenezdev.authService.exception.EmailAlreadyExistsException;
 import com.aejimenezdev.authService.exception.RoleNotFoundException;
 import com.aejimenezdev.authService.exception.UserAlreadyDisabledException;
+import com.aejimenezdev.authService.exception.UserAlreadyEnabledException;
 import com.aejimenezdev.authService.exception.UserNotFoundException;
 import com.aejimenezdev.authService.mapper.UserMapper;
 import com.aejimenezdev.authService.model.ERole;
@@ -282,6 +283,64 @@ class UserServiceImplTest {
                 assertThatThrownBy(() -> userService.disableUser(USER_ID))
                         .isInstanceOf(UserAlreadyDisabledException.class)
                         .hasMessage("User with id " + USER_ID + " is already disabled");
+
+                verify(userRepository).findById(USER_ID);
+                verify(userRepository, never()).save(any());
+            }
+        }
+    }
+
+    @Nested
+    class EnableUser {
+
+        private static final Long USER_ID = 1L;
+
+        @Nested
+        class Success {
+
+            @Test
+            void shouldEnableUser_whenUserIsDisabled() {
+                var disabledUser = User.builder()
+                        .id(USER_ID)
+                        .fullName(FULL_NAME)
+                        .email(EMAIL)
+                        .isActive(false)
+                        .build();
+                when(userRepository.findById(USER_ID)).thenReturn(Optional.of(disabledUser));
+
+                userService.enableUser(USER_ID);
+
+                assertThat(disabledUser.getIsActive()).isTrue();
+                verify(userRepository).findById(USER_ID);
+            }
+        }
+
+        @Nested
+        class UserNotFound {
+
+            @Test
+            void shouldThrowException_whenUserDoesNotExist() {
+                when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
+
+                assertThatThrownBy(() -> userService.enableUser(USER_ID))
+                        .isInstanceOf(UserNotFoundException.class)
+                        .hasMessage("User not found with id: " + USER_ID);
+
+                verify(userRepository).findById(USER_ID);
+                verify(userRepository, never()).save(any());
+            }
+        }
+
+        @Nested
+        class AlreadyEnabled {
+
+            @Test
+            void shouldThrowException_whenUserIsAlreadyEnabled() {
+                when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userWithRoles));
+
+                assertThatThrownBy(() -> userService.enableUser(USER_ID))
+                        .isInstanceOf(UserAlreadyEnabledException.class)
+                        .hasMessage("User with id " + USER_ID + " is already enabled");
 
                 verify(userRepository).findById(USER_ID);
                 verify(userRepository, never()).save(any());

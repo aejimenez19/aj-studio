@@ -6,6 +6,7 @@ import com.aejimenezdev.authService.dto.UserUpdateDto;
 import com.aejimenezdev.authService.exception.EmailAlreadyExistsException;
 import com.aejimenezdev.authService.exception.RoleNotFoundException;
 import com.aejimenezdev.authService.exception.UserAlreadyDisabledException;
+import com.aejimenezdev.authService.exception.UserAlreadyEnabledException;
 import com.aejimenezdev.authService.exception.UserNotFoundException;
 import com.aejimenezdev.authService.mapper.UserMapper;
 import com.aejimenezdev.authService.model.ERole;
@@ -76,6 +77,18 @@ public class UserServiceImpl implements UserService {
             throw new UserAlreadyDisabledException("User with id " + id + " is already disabled");
         }
         user.setIsActive(false);
+    }
+
+    @Override
+    @Transactional
+    public void enableUser(Long id) {
+        var user = userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
+
+        if (user.getIsActive()) {
+            throw new UserAlreadyEnabledException("User with id " + id + " is already enabled");
+        }
+        user.setIsActive(true);
     }
 
     @Override

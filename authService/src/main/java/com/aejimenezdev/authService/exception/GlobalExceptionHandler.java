@@ -41,6 +41,11 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, "User Already Disabled", ex.getMessage());
     }
 
+    @ExceptionHandler(UserAlreadyEnabledException.class)
+    public ResponseEntity<Map<String, Object>> handleUserAlreadyEnabled(UserAlreadyEnabledException ex) {
+        return buildResponse(HttpStatus.CONFLICT, "User Already Enabled", ex.getMessage());
+    }
+
     private ResponseEntity<Map<String, Object>> buildResponse(HttpStatus status, String error, String message) {
         return ResponseEntity.status(status).body(Map.of(
                 "status", status.value(),

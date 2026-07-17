@@ -10,5 +10,6 @@ public interface UserService {
     void createUser(UserRegisterDto user);
     Page<UserDto> getAllUsers(Pageable pageable);
     void disableUser(Long id);
+    void enableUser(Long id);
     UserDto updateUser(Long id, UserUpdateDto dto);
 }
